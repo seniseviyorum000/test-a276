@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Satranç Oyunu</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: Arial, sans-serif;
+        }
+
+        .game-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .menu-screen {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 500px;
+        }
+
+        .menu-screen h1 {
+            font-size: 36px;
+            color: #333;
+            margin-bottom: 30px;
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            margin: 20px 0;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+
+        .room-code {
+            background: #f0f0f0;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .room-code h3 {
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .room-code-display {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+            letter-spacing: 3px;
+        }
+
+        .waiting-text {
+            color: #666;
+            margin-top: 15px;
+            font-style: italic;
+        }
+
+        .info-panel {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+
+        .turn-indicator {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .status {
+            font-size: 16px;
+            color: #666;
+        }
+
+        .player-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #ddd;
+        }
+
+        .player-tag {
+            padding: 5px 15px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .player-tag.white {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .player-tag.black {
+            background: #333;
+            color: #fff;
+        }
+
+        .chess-board {
+            position: relative;
+            width: 768px;
+            height: 768px;
+            background: linear-gradient(135deg, #1e3a5f 0%, #2c5f7f 100%);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            border-radius: 5px;
+            overflow: hidden;
+            border: 8px solid #0f1f38;
+        }
+
+        .square {
+            position: absolute;
+            width: 96px;
+            height: 96px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .square.light {
+            background: linear-gradient(135deg, #4dd0e1 0%, #80deea 100%);
+        }
+
+        .square.dark {
+            background: linear-gradient(135deg, #0277bd 0%, #01579b 100%);
+        }
+
+        .square:hover {
+            filter: brightness(1.2);
+            transform: scale(1.02);
+        }
+
+        .square.selected {
+            background-color: rgba(255, 255, 0, 0.4);
+            border: 3px solid #ffd700;
+        }
+
+        .square.valid-move {
+            background-color: rgba(0, 255, 0, 0.3);
+        }
+
+        .square.valid-move::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 20px;
+            background-color: rgba(0, 255, 0, 0.6);
+            border-radius: 50%;
+        }
+
+        .square.valid-move.capture::after {
+            width: 70px;
+            height: 70px;
+            background-color: transparent;
+            border: 4px solid rgba(255, 0, 0, 0.7);
+            border-radius: 50%;
+        }
+
+        .piece {
+            position: absolute;
+            width: 50px;
+            height: 86px;
+            pointer-events: none;
+            left: 33px;
+            top: 5px;
+            image-rendering: crisp-edges;
+        }
+
+        .check-indicator {
+            background-color: rgba(255, 0, 0, 0.5) !important;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 0.8; }
+        }
+
+        .button-container {
+            display: flex;
+            gap: 15px;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Menü Ekranı -->
+        <div id="menuScreen" class="menu-screen">
+            <h1>♟️ Online Satranç</h1>
+            <div class="menu-buttons">
+                <button onclick="showHostMenu()">Oyun Oluştur (Host)</button>
+                <button onclick="showJoinMenu()">Oyuna Katıl (Join)</button>
+            </div>
+        </div>
+
+        <!-- Host Menüsü -->
+        <div id="hostMenu" class="menu-screen hidden">
+            <h1>Oyun Oluştur</h1>
+            <div class="room-code">
+                <h3>Oda Kodu:</h3>
+                <div class="room-code-display" id="roomCodeDisplay">------</div>
+            </div>
+            <p class="waiting-text">Rakibiniz bekleniyor...</p>
+            <button onclick="cancelHost()">İptal</button>
+        </div>
+
+        <!-- Join Menüsü -->
+        <div id="joinMenu" class="menu-screen hidden">
+            <h1>Oyuna Katıl</h1>
+            <div class="input-group">
+                <label for="roomCodeInput">Oda Kodu:</label>
+                <input type="text" id="roomCodeInput" placeholder="6 haneli kod girin" maxlength="6">
+            </div>
+            <div class="menu-buttons">
+                <button onclick="joinGame()">Katıl</button>
+                <button onclick="backToMenu()">Geri</button>
+            </div>
+        </div>
+
+        <!-- Oyun Ekranı -->
+        <div id="gameScreen" class="hidden">
+            <div class="info-panel">
+                <div class="turn-indicator" id="turnIndicator">Beyazın Sırası</div>
+                <div class="status" id="status">Oyun başlıyor...</div>
+                <div class="player-info">
+                    <div class="player-tag white" id="whitePlayer">Beyaz: Siz</div>
+                    <div class="player-tag black" id="blackPlayer">Siyah: Rakip</div>
+                </div>
+            </div>
+            
+            <div class="chess-board" id="chessBoard"></div>
+            
+            <div class="button-container">
+                <button onclick="leaveGame()">Oyundan Çık</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getDatabase, ref, set, onValue, update, remove, onDisconnect } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDMTSEtQAbM2JB62Wi9mQzkEmmJ8O8IGpY",
+            authDomain: "chess-8d5ed.firebaseapp.com",
+            projectId: "chess-8d5ed",
+            storageBucket: "chess-8d5ed.firebasestorage.app",
+            messagingSenderId: "785164436457",
+            appId: "1:785164436457:web:63d8b3f82a0259aa804178",
+            measurementId: "G-85WBPTC4W8"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // Global değişkenler
+        let board = [];
+        let selectedPiece = null;
+        let currentTurn = 'white';
+        let whiteKingPos = { row: 7, col: 4 };
+        let blackKingPos = { row: 0, col: 4 };
+        let roomCode = null;
+        let playerColor = null;
+        let isHost = false;
+        let gameRef = null;
+
+        const initialBoard = [
+            ['kale2', 'at2', 'fil2', 'vezir2', 'sah2', 'fil2', 'at2', 'kale2'],
+            ['piyon2', 'piyon2', 'piyon2', 'piyon2', 'piyon2', 'piyon2', 'piyon2', 'piyon2'],
+            [null, null, null, null, null, null, null, null],
+            [null, null, null, null, null, null, null, null],
+            [null, null, null, null, null, null, null, null],
+            [null, null, null, null, null, null, null, null],
+            ['piyon1', 'piyon1', 'piyon1', 'piyon1', 'piyon1', 'piyon1', 'piyon1', 'piyon1'],
+            ['kale1', 'at1', 'fil1', 'vezir1', 'sah1', 'fil1', 'at1', 'kale1']
+        ];
+
+        // Menü fonksiyonları
+        window.showHostMenu = function() {
+            document.getElementById('menuScreen').classList.add('hidden');
+            document.getElementById('hostMenu').classList.remove('hidden');
+            hostGame();
+        };
+
+        window.showJoinMenu = function() {
+            document.getElementById('menuScreen').classList.add('hidden');
+            document.getElementById('joinMenu').classList.remove('hidden');
+        };
+
+        window.backToMenu = function() {
+            document.getElementById('joinMenu').classList.add('hidden');
+            document.getElementById('hostMenu').classList.add('hidden');
+            document.getElementById('menuScreen').classList.remove('hidden');
+        };
+
+        window.cancelHost = function() {
+            if (gameRef) {
+                remove(gameRef);
+            }
+            backToMenu();
+        };
+
+        // Oda kodu oluştur
+        function generateRoomCode() {
+            return Math.random().toString(36).substring(2, 8).toUpperCase();
+        }
+
+        // Oyun oluştur (Host)
+        async function hostGame() {
+            roomCode = generateRoomCode();
+            isHost = true;
+            playerColor = 'white';
+            
+            document.getElementById('roomCodeDisplay').textContent = roomCode;
+            
+            gameRef = ref(db, 'games/' + roomCode);
+            
+            await set(gameRef, {
+                board: initialBoard,
+                currentTurn: 'white',
+                whiteKingPos: { row: 7, col: 4 },
+                blackKingPos: { row: 0, col: 4 },
+                host: 'waiting',
+                guest: null,
+                status: 'waiting'
+            });
+
+            // Bağlantı kesildiğinde oyunu sil
+            onDisconnect(gameRef).remove();
+
+            // Rakip katılımını dinle
+            onValue(gameRef, (snapshot) => {
+                const data = snapshot.val();
+                if (data && data.guest && data.status === 'playing') {
+                    startGame();
+                }
+            });
+        }
+
+        // Oyuna katıl (Join)
+        window.joinGame = async function() {
+            const input = document.getElementById('roomCodeInput').value.toUpperCase();
+            if (input.length !== 6) {
+                alert('Lütfen 6 haneli oda kodunu girin!');
+                return;
+            }
+
+            roomCode = input;
+            isHost = false;
+            playerColor = 'black';
+            gameRef = ref(db, 'games/' + roomCode);
+
+            // Odanın varlığını kontrol et
+            onValue(gameRef, async (snapshot) => {
+                const data = snapshot.val();
+                if (!data) {
+                    alert('Oda bulunamadı!');
+                    return;
+                }
+
+                if (data.guest) {
+                    alert('Bu oda dolu!');
+                    return;
+                }
+
+                // Oyuna katıl
+                await update(gameRef, {
+                    guest: 'connected',
+                    status: 'playing'
+                });
+
+                startGame();
+            }, { onlyOnce: true });
+        };
+
+        // Oyunu başlat
+        function startGame() {
+            document.getElementById('menuScreen').classList.add('hidden');
+            document.getElementById('hostMenu').classList.add('hidden');
+            document.getElementById('joinMenu').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+
+            // Oyuncu bilgilerini güncelle
+            if (playerColor === 'white') {
+                document.getElementById('whitePlayer').textContent = 'Beyaz: Siz';
+                document.getElementById('blackPlayer').textContent = 'Siyah: Rakip';
+            } else {
+                document.getElementById('whitePlayer').textContent = 'Beyaz: Rakip';
+                document.getElementById('blackPlayer').textContent = 'Siyah: Siz';
+            }
+
+            initGame();
+            listenToGameChanges();
+        }
+
+        // Oyun değişikliklerini dinle
+        function listenToGameChanges() {
+            onValue(gameRef, (snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    board = data.board;
+                    currentTurn = data.currentTurn;
+                    whiteKingPos = data.whiteKingPos;
+                    blackKingPos = data.blackKingPos;
+                    
+                    createBoard();
+                    updateStatus();
+                    
+                    if (data.status === 'checkmate') {
+                        const winner = data.winner === playerColor ? 'Kazandınız!' : 'Kaybettiniz!';
+                        updateStatus(winner);
+                    }
+                }
+            });
+        }
+
+        // Oyunu başlat
+        function initGame() {
+            selectedPiece = null;
+            createBoard();
+            updateStatus();
+        }
+
+        // Tahtayı oluştur
+        function createBoard() {
+            const boardElement = document.getElementById('chessBoard');
+            boardElement.innerHTML = '';
+
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const square = document.createElement('div');
+                    const isLight = (row + col) % 2 === 0;
+                    square.className = 'square ' + (isLight ? 'light' : 'dark');
+                    square.style.left = col * 96 + 'px';
+                    square.style.top = row * 96 + 'px';
+                    square.dataset.row = row;
+                    square.dataset.col = col;
+                    
+                    square.addEventListener('click', () => handleSquareClick(row, col));
+
+                    if (board[row][col]) {
+                        const piece = document.createElement('img');
+                        piece.className = 'piece';
+                        piece.src = board[row][col] + '.png';
+                        piece.alt = board[row][col];
+                        square.appendChild(piece);
+                    }
+
+                    boardElement.appendChild(square);
+                }
+            }
+        }
+
+        // Kare tıklamasını işle
+        function handleSquareClick(row, col) {
+            // Sadece kendi sıranızda oynayabilirsiniz
+            if (currentTurn !== playerColor) {
+                updateStatus('Rakibinizin sırası!');
+                return;
+            }
+
+            if (selectedPiece) {
+                if (isValidMoveHighlighted(row, col)) {
+                    makeMove(selectedPiece.row, selectedPiece.col, row, col);
+                    clearSelection();
+                } else if (board[row][col] && getPieceColor(board[row][col]) === currentTurn) {
+                    selectPiece(row, col);
+                } else {
+                    clearSelection();
+                }
+            } else if (board[row][col] && getPieceColor(board[row][col]) === currentTurn) {
+                selectPiece(row, col);
+            }
+        }
+
+        // Taş seç
+        function selectPiece(row, col) {
+            clearSelection();
+            selectedPiece = { row, col };
+            
+            const square = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+            square.classList.add('selected');
+            
+            highlightValidMoves(row, col);
+            updateStatus('Hamle yapın veya başka bir taş seçin');
+        }
+
+        // Seçimi temizle
+        function clearSelection() {
+            document.querySelectorAll('.square').forEach(sq => {
+                sq.classList.remove('selected', 'valid-move', 'capture');
+            });
+            selectedPiece = null;
+        }
+
+        // Geçerli hamleleri vurgula
+        function highlightValidMoves(row, col) {
+            const piece = board[row][col];
+            const moves = getValidMoves(row, col, piece);
+            
+            moves.forEach(move => {
+                const square = document.querySelector(`[data-row="${move.row}"][data-col="${move.col}"]`);
+                square.classList.add('valid-move');
+                if (board[move.row][move.col]) {
+                    square.classList.add('capture');
+                }
+            });
+        }
+
+        // Hamlenin vurgulanmış olup olmadığını kontrol et
+        function isValidMoveHighlighted(row, col) {
+            const square = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+            return square.classList.contains('valid-move');
+        }
+
+        // Hamle yap ve Firebase'e kaydet
+        async function makeMove(fromRow, fromCol, toRow, toCol) {
+            const piece = board[fromRow][fromCol];
+            
+            if (piece.includes('sah1')) {
+                whiteKingPos = { row: toRow, col: toCol };
+            } else if (piece.includes('sah2')) {
+                blackKingPos = { row: toRow, col: toCol };
+            }
+            
+            board[toRow][toCol] = piece;
+            board[fromRow][fromCol] = null;
+            
+            const newTurn = currentTurn === 'white' ? 'black' : 'white';
+            
+            // Firebase'i güncelle
+            await update(gameRef, {
+                board: board,
+                currentTurn: newTurn,
+                whiteKingPos: whiteKingPos,
+                blackKingPos: blackKingPos
+            });
+            
+            // Şah mat kontrolü
+            if (isKingInCheck(newTurn)) {
+                if (isCheckmate(newTurn)) {
+                    await update(gameRef, {
+                        status: 'checkmate',
+                        winner: currentTurn
+                    });
+                }
+            }
+        }
+
+        // Taş rengini al
+        function getPieceColor(piece) {
+            return piece.endsWith('1') ? 'white' : 'black';
+        }
+
+        // Taş tipini al
+        function getPieceType(piece) {
+            return piece.replace(/[12]$/, '');
+        }
+
+        // Geçerli hamleleri al
+        function getValidMoves(row, col, piece) {
+            const moves = [];
+            const pieceType = getPieceType(piece);
+            const color = getPieceColor(piece);
+
+            switch (pieceType) {
+                case 'piyon':
+                    moves.push(...getPawnMoves(row, col, color));
+                    break;
+                case 'kale':
+                    moves.push(...getRookMoves(row, col, color));
+                    break;
+                case 'at':
+                    moves.push(...getKnightMoves(row, col, color));
+                    break;
+                case 'fil':
+                    moves.push(...getBishopMoves(row, col, color));
+                    break;
+                case 'vezir':
+                    moves.push(...getQueenMoves(row, col, color));
+                    break;
+                case 'sah':
+                    moves.push(...getKingMoves(row, col, color));
+                    break;
+            }
+
+            return moves.filter(move => !wouldBeCheck(row, col, move.row, move.col, color));
+        }
+
+        function getPawnMoves(row, col, color) {
+            const moves = [];
+            const direction = color === 'white' ? -1 : 1;
+            const startRow = color === 'white' ? 6 : 1;
+
+            if (isValidPosition(row + direction, col) && !board[row + direction][col]) {
+                moves.push({ row: row + direction, col });
+                
+                if (row === startRow && !board[row + 2 * direction][col]) {
+                    moves.push({ row: row + 2 * direction, col });
+                }
+            }
+
+            for (let dc of [-1, 1]) {
+                const newRow = row + direction;
+                const newCol = col + dc;
+                if (isValidPosition(newRow, newCol) && board[newRow][newCol] && 
+                    getPieceColor(board[newRow][newCol]) !== color) {
+                    moves.push({ row: newRow, col: newCol });
+                }
+            }
+
+            return moves;
+        }
+
+        function getRookMoves(row, col, color) {
+            const moves = [];
+            const directions = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+            
+            for (let [dr, dc] of directions) {
+                for (let i = 1; i < 8; i++) {
+                    const newRow = row + dr * i;
+                    const newCol = col + dc * i;
+                    
+                    if (!isValidPosition(newRow, newCol)) break;
+                    
+                    if (!board[newRow][newCol]) {
+                        moves.push({ row: newRow, col: newCol });
+                    } else {
+                        if (getPieceColor(board[newRow][newCol]) !== color) {
+                            moves.push({ row: newRow, col: newCol });
+                        }
+                        break;
+                    }
+                }
+            }
+            
+            return moves;
+        }
+
+        function getKnightMoves(row, col, color) {
+            const moves = [];
+            const knightMoves = [
+                [-2, -1], [-2, 1], [-1, -2], [-1, 2],
+                [1, -2], [1, 2], [2, -1], [2, 1]
+            ];
+            
+            for (let [dr, dc] of knightMoves) {
+                const newRow = row + dr;
+                const newCol = col + dc;
+                
+                if (isValidPosition(newRow, newCol) && 
+                    (!board[newRow][newCol] || getPieceColor(board[newRow][newCol]) !== color)) {
+                    moves.push({ row: newRow, col: newCol });
+                }
+            }
+            
+            return moves;
+        }
+
+        function getBishopMoves(row, col, color) {
+            const moves = [];
+            const directions = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+            
+            for (let [dr, dc] of directions) {
+                for (let i = 1; i < 8; i++) {
+                    const newRow = row + dr * i;
+                    const newCol = col + dc * i;
+                    
+                    if (!isValidPosition(newRow, newCol)) break;
+                    
+                    if (!board[newRow][newCol]) {
+                        moves.push({ row: newRow, col: newCol });
+                    } else {
+                        if (getPieceColor(board[newRow][newCol]) !== color) {
+                            moves.push({ row: newRow, col: newCol });
+                        }
+                        break;
+                    }
+                }
+            }
+            
+            return moves;
+        }
+
+        function getQueenMoves(row, col, color) {
+            return [...getRookMoves(row, col, color), ...getBishopMoves(row, col, color)];
+        }
+
+        function getKingMoves(row, col, color) {
+            const moves = [];
+            const directions = [
+                [-1, -1], [-1, 0], [-1, 1],
+                [0, -1], [0, 1],
+                [1, -1], [1, 0], [1, 1]
+            ];
+            
+            for (let [dr, dc] of directions) {
+                const newRow = row + dr;
+                const newCol = col + dc;
+                
+                if (isValidPosition(newRow, newCol) && 
+                    (!board[newRow][newCol] || getPieceColor(board[newRow][newCol]) !== color)) {
+                    moves.push({ row: newRow, col: newCol });
+                }
+            }
+            
+            return moves;
+        }
+
+        function isValidPosition(row, col) {
+            return row >= 0 && row < 8 && col >= 0 && col < 8;
+        }
+
+        function isKingInCheck(color) {
+            const kingPos = color === 'white' ? whiteKingPos : blackKingPos;
+            const enemyColor = color === 'white' ? 'black' : 'white';
+            
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    if (board[row][col] && getPieceColor(board[row][col]) === enemyColor) {
+                        const moves = getValidMovesWithoutCheck(row, col, board[row][col]);
+                        if (moves.some(move => move.row === kingPos.row && move.col === kingPos.col)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            
+            return false;
+        }
+
+        function getValidMovesWithoutCheck(row, col, piece) {
+            const pieceType = getPieceType(piece);
+            const color = getPieceColor(piece);
+
+            switch (pieceType) {
+                case 'piyon': return getPawnMoves(row, col, color);
+                case 'kale': return getRookMoves(row, col, color);
+                case 'at': return getKnightMoves(row, col, color);
+                case 'fil': return getBishopMoves(row, col, color);
+                case 'vezir': return getQueenMoves(row, col, color);
+                case 'sah': return getKingMoves(row, col, color);
+            }
+            return [];
+        }
+
+        function wouldBeCheck(fromRow, fromCol, toRow, toCol, color) {
+            const tempPiece = board[toRow][toCol];
+            const movingPiece = board[fromRow][fromCol];
+            board[toRow][toCol] = movingPiece;
+            board[fromRow][fromCol] = null;
+            
+            let tempKingPos = null;
+            if (getPieceType(movingPiece) === 'sah') {
+                tempKingPos = color === 'white' ? { ...whiteKingPos } : { ...blackKingPos };
+                if (color === 'white') {
+                    whiteKingPos = { row: toRow, col: toCol };
+                } else {
+                    blackKingPos = { row: toRow, col: toCol };
+                }
+            }
+            
+            const check = isKingInCheck(color);
+            
+            board[fromRow][fromCol] = movingPiece;
+            board[toRow][toCol] = tempPiece;
+            if (tempKingPos) {
+                if (color === 'white') {
+                    whiteKingPos = tempKingPos;
+                } else {
+                    blackKingPos = tempKingPos;
+                }
+            }
+            
+            return check;
+        }
+
+        function isCheckmate(color) {
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    if (board[row][col] && getPieceColor(board[row][col]) === color) {
+                        const moves = getValidMoves(row, col, board[row][col]);
+                        if (moves.length > 0) {
+                            return false;
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        function updateStatus(customMessage = null) {
+            const turnIndicator = document.getElementById('turnIndicator');
+            const status = document.getElementById('status');
+            
+            if (customMessage) {
+                status.textContent = customMessage;
+                return;
+            }
+            
+            turnIndicator.textContent = currentTurn === 'white' ? 'Beyazın Sırası' : 'Siyahın Sırası';
+            
+            if (currentTurn === playerColor) {
+                status.textContent = 'Sizin sıranız - Bir taş seçin';
+            } else {
+                status.textContent = 'Rakibinizin sırası - Lütfen bekleyin';
+            }
+        }
+
+        window.leaveGame = async function() {
+            if (gameRef) {
+                await remove(gameRef);
+            }
+            location.reload();
+        };
+    </script>
+</body>
+</html>
